@@ -1,0 +1,24 @@
+# Neon link context
+.neon
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Dependencies & build output
+node_modules/
+.next/
+.open-next/
+.wrangler/
+out/
+
+# Local demo database & uploads
+data/
+public/uploads/
+
+# OS & logs
+.DS_Store
+Thumbs.db
+*.log
+*.tsbuildinfo
