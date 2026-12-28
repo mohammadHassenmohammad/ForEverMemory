@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
@@ -13,6 +13,9 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import AmbientEditorialBackground from "@/components/ui/AmbientEditorialBackground";
+import { BlurText } from "@/components/ui/EditorialMotion";
+import { ArchitecturalOverlay } from "@/components/ui/MotionCards";
 import type { GuestbookEntry, PhotoItem, Studio, WeddingRecord } from "@/lib/types";
 import CinematicIntro from "@/components/wedding/CinematicIntro";
 import WeddingNavbar from "@/components/wedding/WeddingNavbar";
@@ -30,10 +33,10 @@ import { EditorialReveal, GoldRuleDraw, MaskedHeading } from "@/components/weddi
 type PaletteId = "imperial" | "obsidian" | "emerald" | "burgundy";
 
 const PALETTES: Array<{ id: PaletteId; name: string; swatch: string; bg: string }> = [
-  { id: "imperial", name: "Imperial Champagne", swatch: "#B89A67", bg: "#FAF7F0" },
-  { id: "burgundy", name: "Burgundy Edition", swatch: "#451E2C", bg: "#F9F4F2" },
-  { id: "obsidian", name: "Obsidian Velvet", swatch: "#D6BC91", bg: "#120F10" },
-  { id: "emerald", name: "Emerald Silk", swatch: "#1B4236", bg: "#F7F5EF" },
+  { id: "imperial", name: "Editorial Ivory", swatch: "#B8935A", bg: "#FAF7F2" },
+  { id: "burgundy", name: "Rose Velvet", swatch: "#6E3B46", bg: "#FAF6F3" },
+  { id: "obsidian", name: "Cinema Dark", swatch: "#CFAF7A", bg: "#141110" },
+  { id: "emerald", name: "Heritage Sage", swatch: "#1F4539", bg: "#F6F4EE" },
 ];
 
 const CHAPTER_DOTS = [
@@ -45,6 +48,13 @@ const CHAPTER_DOTS = [
   { id: "timeline", label: "Recap" },
   { id: "share-memories", label: "Wishes" },
 ];
+
+const MemoMemoryDeck = memo(MemoryDeckShowcase);
+const MemoEventGallery = memo(EventExplorerGallery);
+const MemoVideoSection = memo(CinematicVideoSection);
+const MemoExhibitionWall = memo(ExhibitionPhotoWall);
+const MemoStoryTimeline = memo(StoryAndTimeline);
+const MemoGuestMemories = memo(GuestMemoriesSection);
 
 export default function WeddingExperience({
   wedding,
@@ -147,34 +157,62 @@ export default function WeddingExperience({
   // 100% pure native compositor scrolling for BOTH laptop trackpads & mouse wheels —
   // ZERO wheel event hijacking, native OS inertia, full monitor refresh rate (60 / 120 / 144Hz).
 
-  // Lightweight rAF progress rail + chapter tracker
+  // Zero-layout-read active chapter tracking via IntersectionObserver
   useEffect(() => {
+    const visible = new Map<string, number>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) visible.set(entry.target.id, entry.intersectionRatio);
+          else visible.delete(entry.target.id);
+        }
+        let bestId = "";
+        let bestRatio = -1;
+        visible.forEach((ratio, id) => {
+          if (ratio > bestRatio) {
+            bestRatio = ratio;
+            bestId = id;
+          }
+        });
+        if (bestId) setActiveChapter((prev) => (prev === bestId ? prev : bestId));
+      },
+      { rootMargin: "-35% 0px -45% 0px", threshold: [0, 0.25, 0.6] }
+    );
+    for (const dot of CHAPTER_DOTS) {
+      const el = document.getElementById(dot.id);
+      if (el) io.observe(el);
+    }
+    return () => io.disconnect();
+  }, []);
+
+  // Cache scroll height via ResizeObserver so onScroll performs ZERO layout reads!
+  useEffect(() => {
+    let maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const updateMax = () => {
+      maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    };
+    const ro = new ResizeObserver(updateMax);
+    ro.observe(document.body);
+    window.addEventListener("resize", updateMax, { passive: true });
+
     let rafId = 0;
     const onScroll = () => {
       if (rafId) return;
       rafId = requestAnimationFrame(() => {
-        const doc = document.documentElement;
-        const max = Math.max(1, doc.scrollHeight - window.innerHeight);
-        const ratio = Math.min(1, Math.max(0, window.scrollY / max));
+        const y = window.scrollY;
         if (progressBarRef.current) {
-          progressBarRef.current.style.transform = `scaleX(${ratio})`;
+          progressBarRef.current.style.transform = `scaleX(${Math.min(1, Math.max(0, y / maxScroll))})`;
         }
-        const shouldShowTop = window.scrollY > 560;
+        const shouldShowTop = y > 560;
         setShowBackTop((prev) => (prev === shouldShowTop ? prev : shouldShowTop));
-        const mid = window.innerHeight * 0.42;
-        for (let i = CHAPTER_DOTS.length - 1; i >= 0; i--) {
-          const el = document.getElementById(CHAPTER_DOTS[i].id);
-          if (el && el.getBoundingClientRect().top <= mid) {
-            setActiveChapter(CHAPTER_DOTS[i].id);
-            break;
-          }
-        }
         rafId = 0;
       });
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
     return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", updateMax);
       window.removeEventListener("scroll", onScroll);
       if (rafId) cancelAnimationFrame(rafId);
     };
@@ -190,44 +228,75 @@ export default function WeddingExperience({
     }).catch(() => {});
   }, [wedding.slug]);
 
-  const track = (
-    type: "visit" | "gallery_view" | "download" | "share" | "film_play" | "favorite",
-    label: string
-  ) => {
-    void fetch(`/api/weddings/${wedding.slug}/analytics`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type, label }),
-    }).catch(() => {});
-  };
+  const track = useCallback(
+    (
+      type: "visit" | "gallery_view" | "download" | "share" | "film_play" | "favorite",
+      label: string
+    ) => {
+      void fetch(`/api/weddings/${wedding.slug}/analytics`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type, label }),
+      }).catch(() => {});
+    },
+    [wedding.slug]
+  );
 
-  const toggleFavorite = (photoId: string) => {
-    setFavorites((prev) => {
-      const next = new Set(prev);
-      if (next.has(photoId)) next.delete(photoId);
-      else next.add(photoId);
-      try {
-        window.localStorage.setItem(favStorageKey, JSON.stringify(Array.from(next)));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  };
+  const toggleFavorite = useCallback(
+    (photoId: string) => {
+      setFavorites((prev) => {
+        const next = new Set(prev);
+        if (next.has(photoId)) next.delete(photoId);
+        else next.add(photoId);
+        try {
+          window.localStorage.setItem(favStorageKey, JSON.stringify(Array.from(next)));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    },
+    [favStorageKey]
+  );
 
-  const handleSelectEvent = (evSlug: string) => {
+  const handleSelectEvent = useCallback((evSlug: string) => {
     setActiveEventSlug(evSlug);
     const url = new URL(window.location.href);
     url.searchParams.set("event", evSlug);
     window.history.replaceState({}, "", url.toString());
-  };
+  }, []);
 
-  const handleJumpToEvent = (evSlug: string) => {
-    handleSelectEvent(evSlug);
-    setTimeout(() => {
-      document.getElementById("events")?.scrollIntoView({ behavior: "smooth" });
-    }, 60);
-  };
+  const handleJumpToEvent = useCallback(
+    (evSlug: string) => {
+      handleSelectEvent(evSlug);
+      setTimeout(() => {
+        document.getElementById("events")?.scrollIntoView({ behavior: "smooth" });
+      }, 60);
+    },
+    [handleSelectEvent]
+  );
+
+  const handleOpenDeckPhoto = useCallback(
+    (idx: number) => setLightboxState({ photos: wedding.photos.slice(0, 6), index: idx }),
+    [wedding.photos]
+  );
+
+  const handleOpenLightbox = useCallback(
+    (photos: PhotoItem[], index: number) => setLightboxState({ photos, index }),
+    []
+  );
+
+  const handleUnlockEvent = useCallback(
+    (evSlug: string) => setUnlockedEvents((prev) => new Set([...Array.from(prev), evSlug])),
+    []
+  );
+
+  const handleOpenFindMe = useCallback(() => setFindMeOpen(true), []);
+  const handleOpenShare = useCallback(() => setShareOpen(true), []);
+  const handleGuestbookAdded = useCallback(
+    (entry: GuestbookEntry) => setGuestbook((prev) => [entry, ...prev]),
+    []
+  );
 
   const videoCountByEvent = useMemo(() => {
     const map: Record<string, number> = {};
@@ -326,7 +395,7 @@ export default function WeddingExperience({
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             aria-label="Back to top"
-            className="no-print fixed bottom-5 right-5 z-40 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#D6BC91]/60 bg-[#451E2C] text-[#FAF7F0] shadow-[0_14px_30px_-8px_rgba(33,29,26,0.45)] transition-colors hover:bg-[#B89A67] hover:text-[#211D1A]"
+            className="no-print fixed bottom-5 right-5 z-40 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#B8935A]/60 bg-[#1E1916] text-[#FAF7F2] shadow-[0_14px_30px_-8px_rgba(15,13,12,0.45)] transition-colors hover:bg-[#B8935A] hover:text-[#1E1916]"
           >
             <ArrowUp className="h-4 w-4" />
           </motion.button>
@@ -363,23 +432,24 @@ export default function WeddingExperience({
           onReplayIntro={() => setEntered(false)}
         />
 
-        {/* Quiet, Luminous Full-Bleed Starting Section */}
+        {/* Clean Full-Bleed Starting Section — Native Smooth Scroll, Zero Parallax Calculations */}
         <section
           id="hero"
-          className="relative flex min-h-screen flex-col justify-end overflow-hidden bg-[#181412] text-[#FAF7F0]"
+          className="relative flex min-h-screen flex-col justify-end overflow-hidden bg-[#1E1916] text-[#FAF7F2]"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <motion.img
+          <img
             src={wedding.heroImage}
             alt={wedding.coupleDisplay}
+            fetchPriority="high"
             decoding="async"
-            initial={false}
-            animate={entered ? { scale: 1, opacity: 1 } : { scale: 1.045, opacity: 0.92 }}
-            transition={{ duration: 1.6, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute inset-0 h-full w-full object-cover object-center gpu-frame"
+            className="absolute inset-0 h-full w-full object-cover object-center"
           />
-          {/* Balanced warm scrim so faces & architecture stay luminous */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#181412]/82 via-[#181412]/16 to-[#181412]/36" />
+          {/* Balanced warm scrim so faces and architecture stay luminous */}
+          <div className="absolute inset-0 z-[1] bg-gradient-to-t from-[#0F0D0C]/82 via-[#1E1916]/18 to-[#0F0D0C]/38" />
+
+          {/* Subtle static corner hairline framing */}
+          <ArchitecturalOverlay accent="#DFC8A2" className="z-[2]" />
 
           <div className="relative z-10 mx-auto w-full max-w-[1440px] px-6 sm:px-10 lg:px-12 pb-12 sm:pb-16 pt-32">
             <div className="flex flex-col items-center text-center">
@@ -387,27 +457,24 @@ export default function WeddingExperience({
                 initial={false}
                 animate={entered ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
                 transition={{ duration: 0.75, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-                className="text-[11px] font-medium uppercase tracking-[0.3em] text-[#E6D5B8]"
+                className="text-[11px] font-medium uppercase tracking-[0.3em] text-[#DFC8A2]"
               >
                 {wedding.displayDate} · {wedding.venue}, {wedding.location}
               </motion.p>
 
-              <motion.h1
-                initial={false}
-                animate={entered ? { opacity: 1, y: 0 } : { opacity: 0, y: 22 }}
-                transition={{ duration: 0.95, delay: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                className="mt-4 font-serif text-5xl sm:text-7xl lg:text-[7.2rem] font-light leading-[0.94] tracking-[-0.02em] text-[#FAF7F0]"
-              >
-                {wedding.groomName}{" "}
-                <span className="italic font-normal text-[#D6BC91]">&amp;</span>{" "}
-                {wedding.brideName}
-              </motion.h1>
+              <BlurText
+                as="h1"
+                text={`${wedding.groomName} & ${wedding.brideName}`}
+                delay={0.2}
+                step={0.12}
+                className="mt-4 font-serif text-[clamp(2.9rem,8vw,6.8rem)] font-light leading-[1.08] tracking-[-0.02em] text-[#FAF7F2]"
+              />
 
               <motion.p
                 initial={false}
                 animate={entered ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-                transition={{ duration: 0.85, delay: 0.36, ease: [0.22, 1, 0.36, 1] }}
-                className="mt-4 max-w-lg text-xs sm:text-sm leading-relaxed text-[#FAF7F0]/80"
+                transition={{ duration: 0.85, delay: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                className="mt-4 max-w-lg text-xs sm:text-sm leading-relaxed text-[#FAF7F2]/82"
               >
                 {wedding.tagline}
               </motion.p>
@@ -415,7 +482,7 @@ export default function WeddingExperience({
               <motion.div
                 initial={false}
                 animate={entered ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
-                transition={{ duration: 0.8, delay: 0.48, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.8, delay: 0.68, ease: [0.22, 1, 0.36, 1] }}
                 className="mt-8 flex flex-wrap items-center justify-center gap-3"
               >
                 <button
@@ -423,14 +490,14 @@ export default function WeddingExperience({
                   onClick={() =>
                     document.getElementById("events")?.scrollIntoView({ behavior: "smooth" })
                   }
-                  className="btn-sheen inline-flex cursor-pointer items-center gap-2.5 rounded-full bg-[#FAF7F0] px-8 py-3.5 text-[11px] font-medium uppercase tracking-[0.22em] text-[#211D1A] transition-all hover:bg-[#D6BC91]"
+                  className="btn-sheen inline-flex cursor-pointer items-center gap-2.5 rounded-full bg-[#FAF7F2] px-8 py-3.5 text-[11px] font-medium uppercase tracking-[0.22em] text-[#1E1916] transition-all hover:bg-[#DFC8A2]"
                 >
                   Explore Gallery <ArrowDown className="h-3.5 w-3.5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setFindMeOpen(true)}
-                  className="inline-flex cursor-pointer items-center gap-2.5 rounded-full border border-[#FAF7F0]/45 bg-[#181412]/35 px-7 py-3.5 text-[11px] font-medium uppercase tracking-[0.22em] text-[#FAF7F0] transition-all hover:border-[#D6BC91] hover:text-[#D6BC91]"
+                  className="inline-flex cursor-pointer items-center gap-2.5 rounded-full border border-[#FAF7F2]/45 bg-[#0F0D0C]/35 px-7 py-3.5 text-[11px] font-medium uppercase tracking-[0.22em] text-[#FAF7F2] transition-all hover:border-[#DFC8A2] hover:text-[#DFC8A2]"
                 >
                   <ScanFace className="h-3.5 w-3.5" /> Find Your Photos
                 </button>
@@ -441,13 +508,13 @@ export default function WeddingExperience({
             <motion.div
               initial={false}
               animate={entered ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
-              transition={{ duration: 0.75, delay: 0.6, ease: [0.22, 1, 0.36, 1] }}
-              className="mt-12 sm:mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-white/18 pt-5 text-[10px] uppercase tracking-[0.24em] text-[#FAF7F0]/75"
+              transition={{ duration: 0.75, delay: 0.78, ease: [0.22, 1, 0.36, 1] }}
+              className="mt-12 sm:mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-white/18 pt-5 text-[10px] uppercase tracking-[0.24em] text-[#FAF7F2]/75"
             >
               <span>{wedding.events.filter((e) => e.enabled).length} Celebrations</span>
               <span>{wedding.photos.length} Photographs</span>
               <span>{wedding.videos.length} Wedding Films</span>
-              <span className="hidden sm:inline text-[#D6BC91]">Edition · Feb 2026</span>
+              <span className="hidden sm:inline text-[#DFC8A2]">{wedding.displayDate}</span>
             </motion.div>
           </div>
         </section>
@@ -467,17 +534,19 @@ export default function WeddingExperience({
           </div>
         </div>
 
-        {/* Interactive 3D Fanned Print Deck */}
-        <MemoryDeckShowcase
+        {/* Interactive 5-Card Fanned Print Deck (memoized — zero re-renders on scroll chapter updates!) */}
+        <MemoMemoryDeck
           photos={wedding.photos}
-          onOpenPhoto={(idx) =>
-            setLightboxState({ photos: wedding.photos.slice(0, 6), index: idx })
-          }
+          onOpenPhoto={handleOpenDeckPhoto}
+          favorites={favorites}
+          onToggleFavorite={toggleFavorite}
+          allowDownloads={wedding.settings.allowDownloads}
         />
 
-        {/* Epigraph */}
-        <section className="border-b border-charcoal/14 bg-beige py-20 sm:py-24">
-          <div className="mx-auto max-w-4xl px-5 text-center">
+        {/* Epigraph with animated warm linen ambient light */}
+        <section className="relative overflow-hidden border-b border-rose-clay/70 bg-linen py-20 sm:py-26">
+          <AmbientEditorialBackground variant="warm" withMotes />
+          <div className="relative z-10 mx-auto max-w-4xl px-5 text-center">
             <EditorialReveal y={14}>
               <span className="wax-seal h-11 w-11 font-mono text-[10px] tracking-[0.06em] mb-6">
                 {wedding.monogram.replace(/\s+/g, "")}
@@ -498,7 +567,7 @@ export default function WeddingExperience({
         </section>
 
         {/* Event Explorer + Search + Find Me + 4 Archive Layouts */}
-        <EventExplorerGallery
+        <MemoEventGallery
           slug={wedding.slug}
           coupleDisplay={wedding.coupleDisplay}
           events={wedding.events}
@@ -507,34 +576,32 @@ export default function WeddingExperience({
           activeEventSlug={activeEventSlug}
           onSelectEvent={handleSelectEvent}
           unlockedEvents={unlockedEvents}
-          onUnlockEvent={(evSlug) =>
-            setUnlockedEvents((prev) => new Set([...Array.from(prev), evSlug]))
-          }
+          onUnlockEvent={handleUnlockEvent}
           favorites={favorites}
           onToggleFavorite={toggleFavorite}
-          onOpenLightbox={(photos, index) => setLightboxState({ photos, index })}
-          onOpenFindMe={() => setFindMeOpen(true)}
+          onOpenLightbox={handleOpenLightbox}
+          onOpenFindMe={handleOpenFindMe}
           allowDownloads={wedding.settings.allowDownloads}
           allowCollectionDownload={wedding.settings.allowCollectionDownload}
           onTrack={track}
         />
 
         {/* 4K Wedding Film Theater */}
-        <CinematicVideoSection
+        <MemoVideoSection
           videos={wedding.videos}
           coupleDisplay={wedding.coupleDisplay}
           onTrack={track}
         />
 
         {/* Signature Full-Bleed Moment & Exhibition Photo Wall */}
-        <ExhibitionPhotoWall
+        <MemoExhibitionWall
           photos={wedding.photos}
           coupleDisplay={wedding.coupleDisplay}
-          onOpenLightbox={(photos, index) => setLightboxState({ photos, index })}
+          onOpenLightbox={handleOpenLightbox}
         />
 
         {/* Couple Story, Weekend Recap & Vendor Credits */}
-        <StoryAndTimeline
+        <MemoStoryTimeline
           story={wedding.story}
           timeline={wedding.timeline}
           concierge={wedding.concierge}
@@ -542,12 +609,12 @@ export default function WeddingExperience({
         />
 
         {/* Time Married Counter, Keepsake Card, Print Order, Soundtrack, Guestbook & Uploads */}
-        <GuestMemoriesSection
+        <MemoGuestMemories
           wedding={wedding}
           guestbook={guestbook}
           guestUploads={wedding.guestUploads}
-          onGuestbookAdded={(entry) => setGuestbook((prev) => [entry, ...prev])}
-          onOpenShare={() => setShareOpen(true)}
+          onGuestbookAdded={handleGuestbookAdded}
+          onOpenShare={handleOpenShare}
         />
 
         {/* Luxury Multi-Column Wedding Footer */}
@@ -743,12 +810,15 @@ export default function WeddingExperience({
             onClick={() => setFavoritesDrawerOpen(false)}
           >
             <motion.aside
+              role="dialog"
+              aria-modal="true"
+              aria-label="Saved favorite photographs"
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ duration: 0.25 }}
               onClick={(e) => e.stopPropagation()}
-              className="flex h-full w-full max-w-md flex-col bg-ivory p-6 sm:p-8 shadow-2xl border-l border-charcoal/15"
+              className="flex h-full w-full max-w-md flex-col bg-ivory p-6 sm:p-8 shadow-2xl border-l border-rose-clay/70"
             >
               <div className="flex items-center justify-between border-b border-charcoal/14 pb-4">
                 <div>

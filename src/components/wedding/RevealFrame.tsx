@@ -3,11 +3,8 @@
 import { motion } from "framer-motion";
 
 /**
- * Unified Section Reveal System (Section 8)
- * - Masked bottom-to-top image reveal with gentle scale settle (600–1000ms)
- * - Masked editorial text reveal
- * - Delayed champagne-gold line draw
- * - Sequential card stagger helper
+ * Clearly visible scroll-triggered editorial reveals.
+ * Always uses `amount: "some"` so tall mobile sections never stay trapped invisible.
  */
 export function CurtainImageReveal({
   children,
@@ -20,10 +17,10 @@ export function CurtainImageReveal({
 }) {
   return (
     <motion.div
-      initial={{ clipPath: "inset(10% 0% 0% 0%)", opacity: 0.35, y: 16 }}
-      whileInView={{ clipPath: "inset(0% 0% 0% 0%)", opacity: 1, y: 0 }}
+      initial={{ clipPath: "inset(14% 0% 0% 0%)", opacity: 0.2, y: 26, scale: 1.03 }}
+      whileInView={{ clipPath: "inset(0% 0% 0% 0%)", opacity: 1, y: 0, scale: 1 }}
       viewport={{ once: true, amount: "some" }}
-      transition={{ duration: 0.9, delay, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.92, delay, ease: [0.22, 1, 0.36, 1] }}
       className={className}
     >
       {children}
@@ -35,7 +32,7 @@ export function EditorialReveal({
   children,
   className = "",
   delay = 0,
-  y = 14,
+  y = 26,
 }: {
   children: React.ReactNode;
   className?: string;
@@ -44,10 +41,10 @@ export function EditorialReveal({
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0.92, y }}
+      initial={{ opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: "some" }}
-      transition={{ duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.72, delay, ease: [0.22, 1, 0.36, 1] }}
       className={className}
     >
       {children}
@@ -65,45 +62,42 @@ export function MaskedHeading({
   delay?: number;
 }) {
   return (
-    <motion.div
-      initial={{ opacity: 0.95, y: 12 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: "some" }}
-      transition={{ duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] }}
-      className={className}
-    >
-      {children}
-    </motion.div>
+    <div className={`overflow-hidden pb-2 -mb-2 pt-0.5 -mt-0.5 ${className}`}>
+      <motion.div
+        initial={{ opacity: 0, y: "24%" }}
+        whileInView={{ opacity: 1, y: "0%" }}
+        viewport={{ once: true, amount: "some" }}
+        transition={{ duration: 0.65, delay, ease: [0.22, 1, 0.36, 1] }}
+      >
+        {children}
+      </motion.div>
+    </div>
   );
 }
 
 export function GoldRuleDraw({
   className = "w-28",
-  delay = 0.1,
+  delay = 0.12,
 }: {
   className?: string;
   delay?: number;
 }) {
   return (
     <motion.div
-      initial={{ scaleX: 0.3, opacity: 0.5 }}
+      initial={{ scaleX: 0, opacity: 0 }}
       whileInView={{ scaleX: 1, opacity: 1 }}
       viewport={{ once: true, amount: "some" }}
-      transition={{ duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.85, delay, ease: [0.22, 1, 0.36, 1] }}
       className={`gold-rule origin-center ${className}`}
     />
   );
 }
 
-/**
- * Pure GPU-composited settle reveal for large photo plates and framed blocks
- * (uses always-visible opacity + subtle transform so content never gets stuck blank).
- */
 export function PlateReveal({
   children,
   className = "",
   delay = 0,
-  y = 14,
+  y = 32,
 }: {
   children: React.ReactNode;
   className?: string;
@@ -112,10 +106,10 @@ export function PlateReveal({
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0.94, y, scale: 0.99 }}
+      initial={{ opacity: 0, y, scale: 0.96 }}
       whileInView={{ opacity: 1, y: 0, scale: 1 }}
       viewport={{ once: true, amount: "some" }}
-      transition={{ duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.8, delay, ease: [0.22, 1, 0.36, 1] }}
       className={className}
     >
       {children}
@@ -123,12 +117,11 @@ export function PlateReveal({
   );
 }
 
-/** Subtle horizontal hairline row reveal for timelines, indices, and wish lists. */
 export function LineGlideReveal({
   children,
   className = "",
   delay = 0,
-  x = -12,
+  x = -24,
 }: {
   children: React.ReactNode;
   className?: string;
@@ -137,10 +130,10 @@ export function LineGlideReveal({
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0.94, x }}
+      initial={{ opacity: 0, x }}
       whileInView={{ opacity: 1, x: 0 }}
       viewport={{ once: true, amount: "some" }}
-      transition={{ duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.65, delay, ease: [0.22, 1, 0.36, 1] }}
       className={className}
     >
       {children}

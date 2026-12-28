@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Manrope, IBM_Plex_Mono } from "next/font/google";
+import { Cormorant_Garamond, DM_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
@@ -10,7 +10,7 @@ const cormorant = Cormorant_Garamond({
   display: "swap",
 });
 
-const manrope = Manrope({
+const dmSans = DM_Sans({
   subsets: ["latin"],
   weight: ["300", "400", "500", "600", "700"],
   variable: "--font-body-sans",
@@ -25,7 +25,7 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#FAF7F0",
+  themeColor: "#FAF7F2",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -34,23 +34,23 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
   title: {
-    default: "FOREVER — Luxury Digital Wedding Memories",
-    template: "%s · FOREVER",
+    default: "ForEverMemory — Luxury Digital Wedding Memories",
+    template: "%s · ForEverMemory",
   },
   description:
-    "Bespoke digital wedding editorials, private archives, biometric photo finding, 4K film theaters, and studio tools for luxury wedding photography studios.",
+    "Editorial digital wedding stories, private photography archives, cinematic film rooms, and calm studio tools crafted for luxury wedding studios.",
   openGraph: {
-    title: "FOREVER — Luxury Digital Wedding Memories",
+    title: "ForEverMemory — Luxury Digital Wedding Memories",
     description:
       "An heirloom digital wedding experience crafted for photography studios and their couples.",
     type: "website",
     locale: "en_IN",
-    siteName: "FOREVER",
+    siteName: "ForEverMemory",
     images: [{ url: "/images/wedding/hero-palace.jpg", width: 1600, height: 900 }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "FOREVER — Luxury Digital Wedding Memories",
+    title: "ForEverMemory — Luxury Digital Wedding Memories",
     description: "Cinematic digital wedding storytelling, photography exhibitions, and films.",
     images: ["/images/wedding/hero-palace.jpg"],
   },
@@ -65,7 +65,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${cormorant.variable} ${manrope.variable} ${plexMono.variable}`}
+      className={`${cormorant.variable} ${dmSans.variable} ${plexMono.variable}`}
     >
       <body className="bg-ivory text-charcoal antialiased overflow-x-hidden">
         {children}

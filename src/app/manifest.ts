@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Cinematic luxury digital wedding memories, galleries, and films.",
     start_url: "/arjun-weds-priya",
     display: "standalone",
-    background_color: "#FAF7F0",
-    theme_color: "#211D1A",
+    background_color: "#FAF7F2",
+    theme_color: "#1E1916",
     icons: [
       {
         src: "/icon.svg",

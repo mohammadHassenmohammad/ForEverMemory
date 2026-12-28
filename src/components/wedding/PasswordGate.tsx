@@ -42,31 +42,31 @@ export default function PasswordGate({
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center gradient-burgundy-noir px-5 text-[#FAF7F0] overflow-hidden">
+    <div className="relative flex min-h-screen items-center justify-center bg-[#1E1916] px-5 text-[#FAF7F2] overflow-hidden">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={heroImage}
         alt={coupleDisplay}
         decoding="async"
-        className="absolute inset-0 h-full w-full object-cover opacity-22"
+        className="absolute inset-0 h-full w-full object-cover opacity-20"
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#181214]/92 via-[#2B151D]/78 to-[#181214]/88" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#0F0D0C]/92 via-[#1E1916]/82 to-[#0F0D0C]/90" />
 
-      <div className="relative z-10 w-full max-w-md rounded-[2px] border border-[#D6BC91]/35 bg-[#1C1216]/94 p-8 sm:p-11 text-center shadow-[0_32px_80px_-20px_rgba(0,0,0,0.65)]">
+      <div className="relative z-10 w-full max-w-md rounded-[2px] border border-[#D6C2B2]/32 bg-[#1A1614]/95 p-8 sm:p-11 text-center shadow-[0_32px_80px_-20px_rgba(0,0,0,0.65)]">
         <div className="wax-seal mx-auto h-12 w-12">
-          <Lock className="h-5 w-5 text-[#D6BC91]" />
+          <Lock className="h-5 w-5 text-[#DFC8A2]" />
         </div>
-        <p className="mt-5 editorial-kicker text-[#D6BC91]">
-          Private Wedding Heirloom
+        <p className="mt-5 text-[12px] tracking-[0.08em] text-[#DFC8A2]">
+          Private Wedding Edition
         </p>
-        <h1 className="mt-3 font-serif text-4xl sm:text-5xl font-light text-[#FAF7F0]">
+        <h1 className="mt-3 font-serif text-4xl sm:text-5xl font-light text-[#FAF7F2]">
           {coupleDisplay}
         </h1>
-        <p className="mt-2 text-xs uppercase tracking-[0.22em] text-[#FAF7F0]/65">
+        <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[#FAF7F2]/60">
           {displayDate}
         </p>
         <div className="gold-rule mx-auto my-6 w-24" />
-        <p className="text-sm text-[#FAF7F0]/78 leading-relaxed">
+        <p className="text-sm text-[#FAF7F2]/76 leading-relaxed">
           Enter the invitation passphrase shared by the family to unlock their memories.
         </p>
 
@@ -84,7 +84,7 @@ export default function PasswordGate({
           <button
             type="submit"
             disabled={loading}
-            className="btn-sheen w-full cursor-pointer rounded-full bg-[#FAF7F0] py-3.5 text-[11px] font-medium uppercase tracking-[0.24em] text-[#211D1A] transition-colors hover:bg-[#D6BC91] disabled:opacity-60"
+            className="btn-sheen w-full cursor-pointer rounded-full bg-[#FAF7F2] py-3.5 text-[11px] font-medium uppercase tracking-[0.22em] text-[#1E1916] transition-colors hover:bg-[#DFC8A2] disabled:opacity-60"
           >
             {loading ? "Opening..." : "Unlock Celebration"}
           </button>

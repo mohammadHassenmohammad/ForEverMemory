@@ -1,18 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import QRCode from "qrcode";
 import {
   Check,
   Copy,
   Download,
   ExternalLink,
-  QrCode as QrIcon,
   Share2,
   X,
 } from "lucide-react";
 import { getBaseUrl, shareContent } from "@/lib/utils";
+import QrCodeDisplay from "@/components/ui/QrCodeDisplay";
 
 export default function ShareQrModal({
   open,
@@ -35,7 +34,6 @@ export default function ShareQrModal({
   allowCollectionDownload: boolean;
   onTrack?: (type: "share" | "download", label: string) => void;
 }) {
-  const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [shareScope, setShareScope] = useState<"wedding" | "event">("wedding");
 
@@ -45,17 +43,6 @@ export default function ShareQrModal({
     ? `${base}/${slug}?event=${activeEventSlug}`
     : weddingUrl;
   const activeUrl = shareScope === "event" ? eventUrl : weddingUrl;
-
-  useEffect(() => {
-    if (!open) return;
-    QRCode.toDataURL(activeUrl, {
-      width: 480,
-      margin: 2,
-      color: { dark: "#211D1A", light: "#FAF7F0" },
-    })
-      .then(setQrDataUrl)
-      .catch(() => setQrDataUrl(""));
-  }, [open, activeUrl]);
 
   const copyLink = async (url: string, key: string) => {
     try {
@@ -71,7 +58,7 @@ export default function ShareQrModal({
   const nativeShare = async () => {
     const res = await shareContent({
       title: `${coupleDisplay} — Wedding Memories`,
-      text: `Relive the wedding memories of ${coupleDisplay} (${displayDate}) on FOREVER.`,
+      text: `Relive the wedding memories of ${coupleDisplay} (${displayDate}) on ForEverMemory.`,
       url: activeUrl,
     });
     if (res === "copied") {
@@ -79,15 +66,6 @@ export default function ShareQrModal({
       setTimeout(() => setCopiedKey(null), 2000);
     }
     onTrack?.("share", `Shared ${shareScope} via Web Share`);
-  };
-
-  const downloadQr = () => {
-    if (!qrDataUrl) return;
-    const a = document.createElement("a");
-    a.href = qrDataUrl;
-    a.download = `${slug}-${shareScope}-qr.png`;
-    a.click();
-    onTrack?.("download", "Downloaded QR code");
   };
 
   return (
@@ -101,7 +79,7 @@ export default function ShareQrModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-[#181214]/75 p-4"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-[#0F0D0C]/75 p-4"
           onClick={onClose}
         >
           <motion.div
@@ -116,28 +94,28 @@ export default function ShareQrModal({
               type="button"
               onClick={onClose}
               aria-label="Close share dialog"
-              className="absolute top-5 right-5 cursor-pointer rounded-full border border-hairline bg-pure p-2 text-charcoal hover:border-champagne transition-colors"
+              className="absolute top-5 right-5 cursor-pointer rounded-full border border-rose-clay bg-pure p-2 text-charcoal hover:border-champagne transition-colors"
             >
               <X className="h-4 w-4" />
             </button>
 
-            <p className="editorial-kicker text-champagne-dark">Share Heirloom</p>
-            <h3 className="mt-2 font-serif text-3xl sm:text-4xl font-normal text-charcoal">
+            <p className="text-[12px] tracking-[0.06em] text-champagne-dark">Share Edition</p>
+            <h3 className="mt-1.5 font-serif text-3xl sm:text-4xl font-light text-charcoal">
               {coupleDisplay}
             </h3>
             <p className="mt-1.5 text-sm text-ink-muted leading-relaxed">
-              Send via WhatsApp, print the QR card for keepsake albums, or download the full ZIP archive.
+              Send via WhatsApp, save the print-ready QR card, or download the ZIP archive.
             </p>
 
             {/* Scope Toggle */}
             {activeEventSlug && activeEventName && (
-              <div className="mt-5 grid grid-cols-2 rounded-full border border-hairline bg-pure p-1">
+              <div className="mt-5 grid grid-cols-2 rounded-full border border-rose-clay bg-pure p-1">
                 <button
                   type="button"
                   onClick={() => setShareScope("wedding")}
                   className={`cursor-pointer rounded-full py-2 text-[10px] font-medium uppercase tracking-[0.18em] transition-colors ${
                     shareScope === "wedding"
-                      ? "bg-[#451E2C] text-[#FAF7F0]"
+                      ? "bg-[#1E1916] text-[#FAF7F2]"
                       : "text-ink-muted hover:text-charcoal"
                   }`}
                 >
@@ -148,7 +126,7 @@ export default function ShareQrModal({
                   onClick={() => setShareScope("event")}
                   className={`cursor-pointer rounded-full py-2 text-[10px] font-medium uppercase tracking-[0.18em] transition-colors ${
                     shareScope === "event"
-                      ? "bg-[#451E2C] text-[#FAF7F0]"
+                      ? "bg-[#1E1916] text-[#FAF7F2]"
                       : "text-ink-muted hover:text-charcoal"
                   }`}
                 >
@@ -157,39 +135,27 @@ export default function ShareQrModal({
               </div>
             )}
 
-            {/* QR Display */}
-            <div className="mt-6 flex flex-col sm:flex-row items-center gap-6 lux-card p-5">
-              <div className="flex h-36 w-36 shrink-0 items-center justify-center rounded-[2px] border border-[#B89A67]/40 bg-[#FAF7F0] p-2">
-                {qrDataUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={qrDataUrl}
-                    alt={`QR code for ${coupleDisplay}`}
-                    className="h-full w-full object-contain"
-                  />
-                ) : (
-                  <QrIcon className="h-8 w-8 text-champagne" />
-                )}
-              </div>
+            {/* Shared QR Component */}
+            <div className="mt-6 flex flex-col sm:flex-row items-center gap-6 border border-rose-clay/80 bg-pure p-5">
+              <QrCodeDisplay
+                url={activeUrl}
+                filename={`${slug}-${shareScope}-qr.png`}
+                size={136}
+                label={`QR code for ${coupleDisplay}`}
+                onDownload={() => onTrack?.("download", "Downloaded QR code")}
+              />
               <div className="flex-1 text-center sm:text-left">
-                <p className="font-serif text-xl text-charcoal">
-                  Scan to Open Memories
+                <p className="font-serif text-2xl font-light text-charcoal">
+                  Scan to open memories
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                  Print on thank-you cards or framed prints so family can revisit anytime.
+                <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                  Print on thank-you cards, wedding albums, or framed portraits so family can revisit anytime.
                 </p>
-                <button
-                  type="button"
-                  onClick={downloadQr}
-                  className="lux-btn-outline mt-3 px-4 py-2 text-[10px]"
-                >
-                  <Download className="h-3.5 w-3.5" /> Save QR PNG
-                </button>
               </div>
             </div>
 
             {/* URL Copy Field */}
-            <div className="mt-5 flex items-center gap-2 rounded-[2px] border border-hairline bg-pure px-3.5 py-2">
+            <div className="mt-5 flex items-center gap-2 rounded-[2px] border border-rose-clay/80 bg-pure px-3.5 py-2">
               <input
                 type="text"
                 readOnly
@@ -200,7 +166,7 @@ export default function ShareQrModal({
               <button
                 type="button"
                 onClick={() => copyLink(activeUrl, shareScope)}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#451E2C] px-3.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-[#FAF7F0] hover:bg-[#2F131D] transition-colors"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#1E1916] px-3.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-[#FAF7F2] hover:bg-[#302721] transition-colors"
               >
                 {copiedKey === shareScope ? (
                   <>
@@ -240,7 +206,7 @@ export default function ShareQrModal({
 
             {/* Full ZIP Download */}
             {allowCollectionDownload && (
-              <div className="mt-5 border-t border-hairline pt-4 text-center">
+              <div className="mt-5 border-t border-rose-clay/65 pt-4 text-center">
                 <a
                   href={`/api/weddings/${slug}/download-zip${
                     shareScope === "event" && activeEventSlug
@@ -248,7 +214,7 @@ export default function ShareQrModal({
                       : ""
                   }`}
                   onClick={() => onTrack?.("download", `Downloaded ${shareScope} ZIP`)}
-                  className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.2em] text-champagne-dark hover:text-burgundy transition-colors"
+                  className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.16em] text-champagne-dark hover:text-charcoal transition-colors"
                 >
                   <Download className="h-3.5 w-3.5" />
                   Download {shareScope === "event" && activeEventName ? activeEventName : "Full Wedding"} Archive (.zip)

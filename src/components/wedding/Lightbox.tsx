@@ -125,7 +125,7 @@ export default function Lightbox({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.28 }}
-          className="fixed inset-0 z-[80] flex flex-col bg-[#140E11]/98 text-[#FAF7F0]"
+          className="fixed inset-0 z-[80] flex flex-col bg-[#0F0D0C]/98 text-[#FAF7F2]"
         >
           {/* Slideshow progress bar */}
           {slideshow && (

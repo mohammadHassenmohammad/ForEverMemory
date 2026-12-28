@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import type { VideoItem } from "@/lib/types";
 import { formatDuration, shareContent } from "@/lib/utils";
-import { GoldRuleDraw, MaskedHeading, PlateReveal } from "@/components/wedding/RevealFrame";
+import { GoldRuleDraw, MaskedHeading } from "@/components/wedding/RevealFrame";
 
 const SPEED_OPTIONS = [1, 1.25, 1.5] as const;
 
@@ -60,6 +60,23 @@ export default function CinematicVideoSection({
     setBuffering(false);
     setCurrentTime(0);
   }, [activeId]);
+
+  // Pause video automatically when scrolled out of view
+  useEffect(() => {
+    const host = playerRef.current;
+    if (!host) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries[0]?.isIntersecting) {
+          setPlaying(false);
+          videoElRef.current?.pause();
+        }
+      },
+      { threshold: 0.1 }
+    );
+    io.observe(host);
+    return () => io.disconnect();
+  }, []);
 
   // Sync fullscreen state with native browser Esc exit
   useEffect(() => {
@@ -228,29 +245,29 @@ export default function CinematicVideoSection({
   return (
     <section
       id="films"
-      className="relative gradient-burgundy-noir py-14 sm:py-20 text-[#FAF7F0] scroll-mt-16 overflow-hidden"
+      className="relative surface-cinema py-16 sm:py-24 text-[#FAF7F2] scroll-mt-16 overflow-hidden border-y border-[#B8935A]/18"
     >
-      {/* Subtle Ambient Theater Backlight */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[540px] w-[900px] max-w-[95vw] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(214,188,145,0.11)_0%,rgba(69,30,44,0.06)_48%,transparent_72%)]"
-      />
-
       <div className="relative z-10 mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
-        {/* Clean Minimal Header */}
-        <div className="pb-6 border-b border-[#D6BC91]/18">
-          <p className="editorial-kicker text-[#D6BC91]">
-            Wedding Videos
+        {/* Clean Minimal Dark-Room Header */}
+        <div className="pb-7 border-b border-[#D6C2B2]/16 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <p className="text-[12px] tracking-[0.08em] text-[#B8935A]">
+              Cinema Films Suite
+            </p>
+            <MaskedHeading delay={0.04} className="mt-2">
+              <h2 className="editorial-title text-4xl sm:text-6xl lg:text-[4.25rem] text-[#FAF7F2]">
+                Watch the Celebrations
+              </h2>
+            </MaskedHeading>
+          </div>
+          <p className="text-xs text-[#FAF7F2]/55 max-w-xs leading-relaxed">
+            Private screening room with chapters, speed controls, and fullscreen viewing.
           </p>
-          <MaskedHeading delay={0.04} className="mt-2">
-            <h2 className="editorial-title text-4xl sm:text-6xl lg:text-[4.2rem] text-[#FAF7F0]">
-              Watch the <span className="italic text-[#D6BC91]">Celebrations</span>
-            </h2>
-          </MaskedHeading>
         </div>
 
-        {/* Outer Bezel Mat Frame */}
-        <PlateReveal delay={0.04} className="mt-8 rounded-[3px] border border-[#D6BC91]/24 bg-[#120D10] p-2 sm:p-3 shadow-xl">
+        {/* Clean Static Dark-Room Bezel (zero scale animation / zero repaint during scroll) */}
+        <div className="mt-8">
+          <div className="rounded-[2px] border border-[#D6C2B2]/18 bg-[#0A0908] p-2 sm:p-3">
           <div
             ref={playerRef}
             tabIndex={0}
@@ -269,6 +286,7 @@ export default function CinematicVideoSection({
                   ref={videoElRef}
                   src={activeVideo.videoUrl}
                   poster={activeVideo.posterUrl}
+                  preload="metadata"
                   muted={muted}
                   playsInline
                   onWaiting={() => setBuffering(true)}
@@ -364,7 +382,7 @@ export default function CinematicVideoSection({
                     transition={{ duration: 0.35 }}
                     className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-6"
                   >
-                    <span className="flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center rounded-full border border-[#D6BC91]/85 bg-[#241319]/65 text-[#FAF7F0] shadow-[0_0_60px_rgba(214,188,145,0.28)] transition-transform duration-500">
+                    <span className="flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center rounded-full border border-[#B8935A]/80 bg-[#0F0D0C]/70 text-[#FAF7F2] shadow-[0_0_50px_rgba(184,147,90,0.2)] transition-transform duration-500">
                       <Play className="h-7 w-7 sm:h-8 sm:w-8 translate-x-0.5" />
                     </span>
                     <p className="mt-6 font-serif text-3xl sm:text-5xl lg:text-6xl font-light tracking-[-0.015em] text-[#FAF7F0] drop-shadow-[0_6px_24px_rgba(0,0,0,0.45)]">
@@ -466,7 +484,7 @@ export default function CinematicVideoSection({
                       type="button"
                       onClick={togglePlay}
                       aria-label={playing ? "Pause film" : "Play film"}
-                      className="inline-flex cursor-pointer items-center justify-center rounded-full border border-[#D6BC91]/70 bg-[#451E2C]/65 p-2.5 text-[#FAF7F0] hover:bg-[#D6BC91] hover:text-[#211D1A] transition-colors"
+                      className="inline-flex cursor-pointer items-center justify-center rounded-full border border-[#B8935A]/75 bg-[#1E1916]/80 p-2.5 text-[#FAF7F2] hover:bg-[#B8935A] hover:text-[#0F0D0C] transition-colors"
                     >
                       {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 translate-x-[1px]" />}
                     </button>
@@ -558,7 +576,8 @@ export default function CinematicVideoSection({
               </div>
             </div>
           </div>
-        </PlateReveal>
+          </div>
+        </div>
 
         {/* Now Screening Info Bar + Prev / Next Film Controls */}
         <div className="mt-8 flex flex-col md:flex-row md:items-center justify-between gap-6 pb-8 border-b border-[#D6BC91]/18">
@@ -624,7 +643,7 @@ export default function CinematicVideoSection({
           })}
         </div>
 
-        {/* Film Collection Grid */}
+        {/* Film Collection Grid — lightweight native hover cards (zero nested whileInView/staggerChildren) */}
         <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
           {videos.map((vid, idx) => {
             const active = vid.id === activeVideo.id;
@@ -633,40 +652,40 @@ export default function CinematicVideoSection({
                 key={vid.id}
                 type="button"
                 onClick={() => setActiveId(vid.id)}
-                className={`group flex flex-col cursor-pointer text-left transition-opacity duration-300 ${
-                  active ? "opacity-100" : "opacity-75 hover:opacity-100"
+                className={`group flex flex-col cursor-pointer text-left transition-opacity duration-200 ${
+                  active ? "opacity-100" : "opacity-80 hover:opacity-100"
                 }`}
               >
                 <div
-                  className={`relative aspect-[16/10] overflow-hidden rounded-[2px] border transition-all duration-300 ${
-                    active
-                      ? "border-[#D6BC91] shadow-[0_14px_34px_-12px_rgba(214,188,145,0.3)]"
-                      : "border-white/15 group-hover:border-[#D6BC91]/55"
+                  className={`relative aspect-[16/10] w-full overflow-hidden rounded-[2px] border transition-colors duration-200 bg-[#171311] ${
+                    active ? "border-[#B8935A]" : "border-white/15 group-hover:border-[#B8935A]/60"
                   }`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={vid.posterUrl}
                     alt={vid.title}
+                    width={640}
+                    height={400}
                     loading="lazy"
                     decoding="async"
-                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    className="h-full w-full object-cover"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#120C0E]/75 via-transparent to-black/25" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0F0D0C]/75 via-transparent to-black/20" />
 
-                  <span className="absolute top-2.5 left-2.5 font-mono text-[9px] uppercase tracking-[0.2em] text-[#D6BC91]">
+                  <span className="absolute top-2.5 left-2.5 font-mono text-[9px] uppercase tracking-[0.2em] text-[#DFC8A2]">
                     {(idx + 1).toString().padStart(2, "0")}
                   </span>
-                  <span className="absolute bottom-2.5 right-2.5 rounded-sm bg-[#120C0E]/82 px-2 py-0.5 font-mono text-[10px] tabular-nums text-[#FAF7F0]">
+                  <span className="absolute bottom-2.5 right-2.5 rounded-sm bg-[#0F0D0C]/85 px-2 py-0.5 font-mono text-[10px] tabular-nums text-[#FAF7F2]">
                     {vid.durationLabel}
                   </span>
 
                   <span
-                    className={`absolute inset-0 flex items-center justify-center transition-opacity ${
+                    className={`absolute inset-0 flex items-center justify-center transition-opacity duration-200 ${
                       active ? "opacity-100" : "opacity-0 group-hover:opacity-100"
                     }`}
                   >
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full border border-[#D6BC91] bg-[#451E2C]/80 text-[#FAF7F0]">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full border border-[#B8935A] bg-[#0F0D0C]/85 text-[#FAF7F2]">
                       {active && playing ? (
                         <Pause className="h-4 w-4" />
                       ) : (
@@ -678,14 +697,14 @@ export default function CinematicVideoSection({
 
                 <div className="mt-3.5 flex items-start justify-between gap-2">
                   <div>
-                    <p className="font-serif text-xl font-normal text-[#FAF7F0] leading-snug">
+                    <p className="font-serif text-xl font-normal text-[#FAF7F2] leading-snug">
                       {vid.title}
                     </p>
-                    <p className="text-[11px] uppercase tracking-[0.18em] text-[#D6BC91]/78 mt-1">
+                    <p className="text-[11px] uppercase tracking-[0.18em] text-[#DFC8A2]/78 mt-1">
                       {active ? (playing ? "Now Playing" : "Selected") : vid.subtitle}
                     </p>
                   </div>
-                  <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#FAF7F0]/45 shrink-0 mt-1">
+                  <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#FAF7F2]/45 shrink-0 mt-1">
                     {vid.quality}
                   </span>
                 </div>

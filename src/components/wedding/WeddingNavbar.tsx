@@ -39,30 +39,33 @@ export default function WeddingNavbar({
   const lastYRef = useRef(0);
 
   useEffect(() => {
-    let ticking = false;
+    let rafId = 0;
     lastYRef.current = window.scrollY;
     const onScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(() => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
         const y = window.scrollY;
         const delta = y - lastYRef.current;
-        setScrolled(y > 56);
+        const nextScrolled = y > 56;
+        setScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
         // Hide smoothly when scrolling down past hero top; reveal immediately on any upward scroll
         if (y < 120) {
-          setHidden(false);
-        } else if (delta > 10) {
-          setHidden(true);
-        } else if (delta < -8) {
-          setHidden(false);
+          setHidden((prev) => (prev ? false : prev));
+        } else if (delta > 12) {
+          setHidden((prev) => (prev ? prev : true));
+        } else if (delta < -10) {
+          setHidden((prev) => (prev ? false : prev));
         }
         lastYRef.current = y;
-        ticking = false;
+        rafId = 0;
       });
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   const navigateTo = (id: string) => {
@@ -78,15 +81,16 @@ export default function WeddingNavbar({
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-40 transform-gpu transition-transform duration-300 ease-out ${
+        className={`fixed top-0 left-0 right-0 z-40 h-[68px] flex items-center transform-gpu transition-colors duration-300 ease-out ${
           hidden && !mobileOpen ? "-translate-y-full" : "translate-y-0"
         } ${
           scrolled
-            ? "border-b border-hairline bg-ivory/98 py-3 shadow-sm"
-            : "bg-gradient-to-b from-[#161210]/55 to-transparent py-5 text-[#FAF7F0]"
+            ? "border-b border-rose-clay/65 bg-ivory/98 shadow-[0_6px_20px_-16px_rgba(30,25,22,0.18)]"
+            : "bg-gradient-to-b from-[#0F0D0C]/58 to-transparent text-[#FAF7F2]"
         }`}
+        style={{ transitionProperty: "transform, background-color, border-color, box-shadow" }}
       >
-        <div className="mx-auto grid max-w-[1440px] grid-cols-[1fr_auto] lg:grid-cols-[1fr_auto_1fr] items-center gap-4 px-5 sm:px-8 lg:px-12">
+        <div className="mx-auto w-full grid max-w-[1440px] grid-cols-[1fr_auto] lg:grid-cols-[1fr_auto_1fr] items-center gap-4 px-5 sm:px-8 lg:px-12">
           {/* Left: Clean Editorial Monogram */}
           <div className="flex items-center justify-start">
             <button
@@ -202,8 +206,8 @@ export default function WeddingNavbar({
               aria-label="Share wedding website"
               className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[10px] font-medium uppercase tracking-[0.18em] transition-colors ${
                 scrolled
-                  ? "bg-[#451E2C] text-[#FAF7F0] hover:bg-[#2F131D]"
-                  : "bg-[#FAF7F0] text-[#211D1A] hover:bg-[#D6BC91]"
+                  ? "bg-[#1E1916] text-[#FAF7F2] hover:bg-[#302721]"
+                  : "bg-[#FAF7F2] text-[#1E1916] hover:bg-[#DFC8A2]"
               }`}
             >
               <Share2 className="h-3.5 w-3.5" />
@@ -230,11 +234,14 @@ export default function WeddingNavbar({
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Wedding navigation menu"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.22 }}
-            className="fixed inset-0 z-50 flex flex-col justify-between bg-[#1A1416] px-8 py-8 text-[#FAF7F0] lg:hidden"
+            className="fixed inset-0 z-50 flex flex-col justify-between bg-[#1E1916] px-8 py-8 text-[#FAF7F2] lg:hidden"
           >
             <div className="flex items-center justify-between border-b border-white/12 pb-5">
               <div>

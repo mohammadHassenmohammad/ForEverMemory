@@ -263,8 +263,8 @@ export default function EventExplorerGallery({
                 className={cn(
                   "group relative shrink-0 w-[68vw] sm:w-[240px] lg:w-[210px] snap-start cursor-pointer text-left overflow-hidden rounded-[2px] border transition-colors duration-300",
                   active
-                    ? "border-[#B89A67] shadow-md -translate-y-0.5"
-                    : "border-hairline opacity-88 hover:opacity-100 hover:border-[#B89A67]/60"
+                    ? "border-[#B8935A] shadow-md -translate-y-0.5"
+                    : "border-rose-clay/75 opacity-88 hover:opacity-100 hover:border-[#B8935A]/65"
                 )}
               >
                 <div className="relative aspect-[4/3] overflow-hidden bg-beige">
@@ -280,8 +280,8 @@ export default function EventExplorerGallery({
                     className={cn(
                       "absolute inset-0 transition-opacity duration-400",
                       active
-                        ? "bg-gradient-to-t from-[#211D1A]/80 via-[#451E2C]/20 to-transparent opacity-100"
-                        : "bg-gradient-to-t from-[#211D1A]/85 via-black/15 to-transparent opacity-85 group-hover:opacity-100"
+                        ? "bg-gradient-to-t from-[#1E1916]/82 via-[#1E1916]/18 to-transparent opacity-100"
+                        : "bg-gradient-to-t from-[#1E1916]/85 via-black/15 to-transparent opacity-85 group-hover:opacity-100"
                     )}
                   />
                   <span className="absolute top-2.5 left-2.5 font-mono text-[9px] uppercase tracking-[0.2em] text-[#D6BC91]">
@@ -431,7 +431,7 @@ export default function EventExplorerGallery({
                     <button
                       type="button"
                       onClick={onOpenFindMe}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#451E2C] px-4 py-2 text-[10px] font-medium uppercase tracking-[0.16em] text-[#FAF7F0] hover:bg-[#B89A67] hover:text-[#211D1A] transition-colors"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#1E1916] px-4 py-2 text-[10px] font-medium uppercase tracking-[0.16em] text-[#FAF7F2] hover:bg-[#B8935A] hover:text-[#1E1916] transition-colors"
                     >
                       <ScanFace className="h-3.5 w-3.5" />
                       <span>Find My Photos</span>
@@ -573,7 +573,7 @@ export default function EventExplorerGallery({
                           className={cn(
                             "h-7 w-7 cursor-pointer rounded-full font-mono text-[10px] font-medium transition-colors",
                             gridSize === sz.id
-                              ? "bg-[#451E2C] text-[#FAF7F0]"
+                              ? "bg-[#1E1916] text-[#FAF7F2]"
                               : "text-ink-muted hover:text-charcoal"
                           )}
                         >

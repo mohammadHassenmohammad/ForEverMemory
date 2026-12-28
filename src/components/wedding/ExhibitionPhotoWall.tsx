@@ -5,6 +5,12 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Maximize2 } from "lucide-react";
 import type { PhotoItem } from "@/lib/types";
 import { EditorialReveal, GoldRuleDraw, MaskedHeading } from "@/components/wedding/RevealFrame";
+import AmbientEditorialBackground from "@/components/ui/AmbientEditorialBackground";
+import { ParallaxImage } from "@/components/ui/EditorialMotion";
+import {
+  AnimatedCard,
+  AnimatedCardPart,
+} from "@/components/ui/MotionCards";
 
 type WallFilter = "all" | "portraits" | "ceremonies" | "celebrations";
 
@@ -26,37 +32,43 @@ function ExhibitionPlate({
   photo,
   number,
   aspectClass,
+  index = 0,
   onClick,
 }: {
   photo: PhotoItem;
   number: string;
   aspectClass: string;
+  index?: number;
   onClick: () => void;
 }) {
   return (
-    <figure
+    <AnimatedCard
+      index={index}
+      interactive
       onClick={onClick}
-      className="group h-full flex flex-col cursor-zoom-in rounded-[2px] bg-pure p-3 sm:p-4 border border-hairline shadow-sm transition-colors duration-300 hover:border-[#B89A67]/60"
+      className="group h-full flex flex-col cursor-zoom-in rounded-[2px] bg-pure p-3 sm:p-4 border border-rose-clay/75 transition-colors duration-300 hover:border-[#B8935A]/75"
     >
-      <div className={`relative w-full overflow-hidden bg-beige ${aspectClass}`}>
+      {/* Always render images at opacity-100 — never gate visibility on React onLoad (avoids cached/SSR blank boxes!) */}
+      <div className={`relative w-full overflow-hidden bg-linen ${aspectClass}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={photo.url}
           alt={photo.title}
-          loading="lazy"
+          width={photo.width || 1600}
+          height={photo.height || 1067}
+          loading="eager"
           decoding="async"
-          className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+          className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.025]"
         />
-        <div className="pointer-events-none absolute inset-0 bg-[#211D1A]/0 transition-colors duration-300 group-hover:bg-[#211D1A]/15" />
-        <span className="pointer-events-none absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF7F0]/90 text-[#211D1A] opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+        <div className="pointer-events-none absolute inset-0 bg-[#1E1916]/0 transition-colors duration-300 group-hover:bg-[#1E1916]/12" />
+        <span className="pointer-events-none absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-[#FAF7F2]/92 text-[#1E1916] opacity-0 transition-opacity duration-200 group-hover:opacity-100">
           <Maximize2 className="h-3.5 w-3.5" />
         </span>
       </div>
 
-      {/* Photo Label */}
-      <figcaption className="mt-3.5 flex items-baseline justify-between gap-4 px-0.5">
+      <AnimatedCardPart className="mt-3.5 flex items-baseline justify-between gap-4 px-0.5">
         <div className="min-w-0">
-          <p className="font-serif text-lg sm:text-xl font-normal text-charcoal truncate group-hover:text-burgundy transition-colors">
+          <p className="font-serif text-lg sm:text-xl font-normal text-charcoal truncate group-hover:text-champagne-dark transition-colors">
             {photo.title}
           </p>
           <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-ink-muted truncate">
@@ -67,8 +79,8 @@ function ExhibitionPlate({
         <span className="font-mono text-[10px] tracking-[0.16em] text-champagne-dark shrink-0">
           {number}
         </span>
-      </figcaption>
-    </figure>
+      </AnimatedCardPart>
+    </AnimatedCard>
   );
 }
 
@@ -104,21 +116,18 @@ export default function ExhibitionPhotoWall({
 
   return (
     <div className="paper-surface">
-      {/* A. SIGNATURE FULL-BLEED MOMENT */}
-      <section className="relative flex min-h-[60vh] sm:min-h-[68vh] items-center justify-center overflow-hidden bg-[#211D1A] text-[#FAF7F0]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <motion.img
-          src={signature.url}
-          alt={signature.title}
-          loading="lazy"
-          decoding="async"
-          initial={{ scale: 1.055, opacity: 0.65 }}
-          whileInView={{ scale: 1, opacity: 0.82 }}
-          viewport={{ once: true, amount: "some" }}
-          transition={{ duration: 1.35, ease: [0.22, 1, 0.36, 1] }}
-          className="absolute inset-0 h-full w-full object-cover object-center gpu-frame"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#211D1A]/82 via-[#451E2C]/22 to-[#211D1A]/52" />
+      {/* A. SIGNATURE FULL-BLEED MOMENT WITH CONTINUOUS SCROLL PARALLAX */}
+      <section className="relative flex min-h-[62vh] sm:min-h-[72vh] items-center justify-center overflow-hidden bg-[#1E1916] text-[#FAF7F2]">
+        <div className="absolute inset-0">
+          <ParallaxImage
+            src={signature.url}
+            alt={signature.title}
+            offset={44}
+            className="h-full w-full"
+            imgClassName="opacity-85"
+          />
+        </div>
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0F0D0C]/85 via-[#1E1916]/24 to-[#0F0D0C]/55" />
 
         <div className="relative z-10 mx-auto max-w-4xl px-6 text-center">
           <EditorialReveal>
@@ -142,8 +151,9 @@ export default function ExhibitionPhotoWall({
       </section>
 
       {/* B. BALANCED MUSEUM EXHIBITION WALL */}
-      <section className="gradient-rose-mist py-16 sm:py-22 border-b border-hairline">
-        <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
+      <section className="relative overflow-hidden py-16 sm:py-24 border-b border-rose-clay/70 bg-ivory">
+        <AmbientEditorialBackground variant="light" withMotes={false} />
+        <div className="relative z-10 mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
           {/* Header & Interactive Filter Strip */}
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-8 border-b border-hairline">
             <div>
@@ -152,7 +162,7 @@ export default function ExhibitionPhotoWall({
               </p>
               <MaskedHeading delay={0.06} className="mt-3">
                 <h2 className="editorial-title text-5xl sm:text-6xl lg:text-[4.6rem] text-charcoal">
-                  Best <span className="italic text-burgundy">Moments</span>
+                  Best Moments
                 </h2>
               </MaskedHeading>
             </div>
@@ -201,11 +211,12 @@ export default function ExhibitionPhotoWall({
             >
               {filter === "all" && curatedPhotos.length >= 7 ? (
                 <div className="space-y-6 sm:space-y-8">
-                  {/* Row 1: Feature Landscape (8) + Companion Portrait (4) — equal row height */}
+                  {/* Row 1: Feature Landscape (8) + Companion Portrait (4) */}
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-stretch">
                     <div className="lg:col-span-8">
                       <ExhibitionPlate
                         photo={curatedPhotos[0]}
+                        index={0}
                         number="PL · 01"
                         aspectClass="aspect-[16/10] lg:h-[460px] lg:aspect-auto"
                         onClick={() => onOpenLightbox(curatedPhotos, 0)}
@@ -214,6 +225,7 @@ export default function ExhibitionPhotoWall({
                     <div className="lg:col-span-4">
                       <ExhibitionPlate
                         photo={curatedPhotos[1]}
+                        index={1}
                         number="PL · 02"
                         aspectClass="aspect-[4/5] lg:h-[460px] lg:aspect-auto"
                         onClick={() => onOpenLightbox(curatedPhotos, 1)}
@@ -227,6 +239,7 @@ export default function ExhibitionPhotoWall({
                       <ExhibitionPlate
                         key={p.id}
                         photo={p}
+                        index={i + 2}
                         number={`PL · 0${i + 3}`}
                         aspectClass="aspect-[4/3]"
                         onClick={() => onOpenLightbox(curatedPhotos, i + 2)}
@@ -239,6 +252,7 @@ export default function ExhibitionPhotoWall({
                     <div className="lg:col-span-5">
                       <ExhibitionPlate
                         photo={curatedPhotos[5]}
+                        index={5}
                         number="PL · 06"
                         aspectClass="aspect-[4/3] lg:h-[400px] lg:aspect-auto"
                         onClick={() => onOpenLightbox(curatedPhotos, 5)}
@@ -247,6 +261,7 @@ export default function ExhibitionPhotoWall({
                     <div className="lg:col-span-7">
                       <ExhibitionPlate
                         photo={curatedPhotos[6]}
+                        index={6}
                         number="PL · 07"
                         aspectClass="aspect-[16/10] lg:h-[400px] lg:aspect-auto"
                         onClick={() => onOpenLightbox(curatedPhotos, 6)}

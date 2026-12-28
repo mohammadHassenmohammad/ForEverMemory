@@ -21,7 +21,7 @@ import type {
   WeddingRecord,
 } from "@/lib/types";
 import WeddingCountdown from "@/components/wedding/WeddingCountdown";
-import { MaskedHeading } from "@/components/wedding/RevealFrame";
+import { FadeContent } from "@/components/ui/EditorialMotion";
 
 function downloadAnniversaryIcs(wedding: WeddingRecord) {
   const original = new Date(wedding.dateISO);
@@ -82,6 +82,8 @@ export default function GuestMemoriesSection({
   const [reqPackage, setReqPackage] = useState("Linen Hardcover Monograph (120pp)");
   const [reqCopies, setReqCopies] = useState(1);
   const [reqSent, setReqSent] = useState<string | null>(null);
+  const [reqError, setReqError] = useState<string | null>(null);
+  const [songError, setSongError] = useState<string | null>(null);
 
   const [songs, setSongs] = useState<SongRequestItem[]>(wedding.songRequests ?? []);
   const [songTitle, setSongTitle] = useState("");
@@ -105,58 +107,81 @@ export default function GuestMemoriesSection({
 
   const submitPrintOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch(`/api/weddings/${wedding.slug}/rsvp`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "rsvp",
-        name: reqName,
-        email: reqEmail,
-        attending: "yes",
-        guestsCount: reqCopies,
-        dietary: reqPackage,
-      }),
-    });
-    if (res.ok) {
-      setReqSent(
-        `Request logged for ${reqCopies}× ${reqPackage}. The studio will email a proof link shortly.`
-      );
-      setReqName("");
-      setReqEmail("");
+    setReqSent(null);
+    setReqError(null);
+    try {
+      const res = await fetch(`/api/weddings/${wedding.slug}/rsvp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "rsvp",
+          name: reqName,
+          email: reqEmail,
+          attending: "yes",
+          guestsCount: reqCopies,
+          dietary: reqPackage,
+        }),
+      });
+      if (res.ok) {
+        setReqSent(
+          `Request logged for ${reqCopies}× ${reqPackage}. The studio will email a proof link shortly.`
+        );
+        setReqName("");
+        setReqEmail("");
+      } else {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setReqError(data.error || "Could not submit your print request. Please try again.");
+      }
+    } catch {
+      setReqError("Connection issue. Please try again.");
     }
   };
 
   const addSoundtrackNote = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!songTitle.trim() || !songBy.trim()) return;
-    const res = await fetch(`/api/weddings/${wedding.slug}/rsvp`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "song",
-        songTitle,
-        artist: songArtist,
-        name: songBy,
-      }),
-    });
-    if (res.ok) {
-      const data = (await res.json()) as { song: SongRequestItem };
-      setSongs((prev) => [data.song, ...prev]);
-      setSongTitle("");
-      setSongArtist("");
-      setSongBy("");
+    setSongError(null);
+    try {
+      const res = await fetch(`/api/weddings/${wedding.slug}/rsvp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "song",
+          songTitle,
+          artist: songArtist,
+          name: songBy,
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { song: SongRequestItem };
+        setSongs((prev) => [data.song, ...prev]);
+        setSongTitle("");
+        setSongArtist("");
+        setSongBy("");
+      } else {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setSongError(data.error || "Could not add song right now.");
+      }
+    } catch {
+      setSongError("Connection issue while saving song.");
     }
   };
 
   const voteSong = async (songId: string) => {
-    const res = await fetch(`/api/weddings/${wedding.slug}/rsvp`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "vote", songId }),
-    });
-    if (res.ok) {
-      const data = (await res.json()) as { songRequests: SongRequestItem[] };
-      setSongs(data.songRequests);
+    try {
+      const res = await fetch(`/api/weddings/${wedding.slug}/rsvp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "vote", songId }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { songRequests: SongRequestItem[] };
+        setSongs(data.songRequests);
+      } else {
+        setSongError("Could not record your vote.");
+      }
+    } catch {
+      setSongError("Connection issue while recording vote.");
     }
   };
 
@@ -227,6 +252,7 @@ export default function GuestMemoriesSection({
             <div className="mb-12">
               <WeddingCountdown
                 targetDateISO={wedding.dateISO}
+                displayDate={wedding.displayDate}
                 location={wedding.location}
               />
             </div>
@@ -234,7 +260,7 @@ export default function GuestMemoriesSection({
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
             {/* Keepsake Card */}
-            <div className="lg:col-span-7 lux-card-elevated relative p-9 sm:p-14 text-center flex flex-col justify-between">
+            <FadeContent className="lg:col-span-7 border border-rose-clay/80 bg-pure relative p-9 sm:p-14 text-center flex flex-col justify-between">
               <div className="pointer-events-none absolute inset-4 rounded-[3px] border border-brass/35" />
               <div>
                 <p className="editorial-kicker text-champagne">
@@ -285,12 +311,13 @@ export default function GuestMemoriesSection({
                   <Share2 className="h-3.5 w-3.5" /> Share &amp; QR
                 </button>
               </div>
-            </div>
+            </FadeContent>
 
             {/* Order Photo Albums & Prints */}
+            <FadeContent delay={0.08} className="lg:col-span-5 h-full">
             <form
               onSubmit={submitPrintOrder}
-              className="lg:col-span-5 h-full rounded-[8px] gradient-burgundy-noir border border-[#D6BC91]/20 text-[#FAF7F0] p-8 sm:p-10 shadow-lg flex flex-col justify-between"
+              className="h-full rounded-[4px] bg-[#1E1916] border border-[#B8935A]/25 text-[#FAF7F2] p-8 sm:p-10 flex flex-col justify-between"
             >
               <div>
                 <p className="inline-flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.24em] text-champagne-light">
@@ -384,25 +411,27 @@ export default function GuestMemoriesSection({
                 {reqSent && (
                   <p className="mt-3 text-xs text-champagne-light text-center">{reqSent}</p>
                 )}
+                {reqError && (
+                  <p className="mt-3 text-xs text-[#E8B4AE] text-center">{reqError}</p>
+                )}
               </div>
             </form>
+            </FadeContent>
           </div>
         </div>
       </section>
 
-      {/* THE WEDDING SOUNDTRACK */}
-      <section className="py-16 sm:py-20 bg-beige/65 border-t border-hairline">
+      {/* THE WEDDING SOUNDTRACK — Coordinated Full-Section Entrance */}
+      <section className="py-16 sm:py-20 bg-beige/65 border-t border-hairline scroll-mt-20">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-            <div className="lg:col-span-4">
+            <FadeContent className="lg:col-span-4">
               <p className="inline-flex items-center gap-2 editorial-kicker text-champagne">
                 <Music className="h-3.5 w-3.5" /> Wedding Songs
               </p>
-              <MaskedHeading delay={0.06} className="mt-3">
-                <h2 className="editorial-title text-4xl sm:text-5xl text-charcoal">
-                  Favourite Sangeet Songs
-                </h2>
-              </MaskedHeading>
+              <h2 className="mt-3 editorial-title text-4xl sm:text-5xl text-charcoal">
+                Favourite Sangeet Songs
+              </h2>
               <form
                 onSubmit={addSoundtrackNote}
                 className="mt-7 space-y-3 lux-card p-6"
@@ -433,10 +462,13 @@ export default function GuestMemoriesSection({
                 <button type="submit" className="lux-btn-primary btn-sheen w-full">
                   Add Memory Track
                 </button>
+                {songError && (
+                  <p className="text-xs text-[#8C3B32] text-center">{songError}</p>
+                )}
               </form>
-            </div>
+            </FadeContent>
 
-            <div className="lg:col-span-8 lux-card overflow-hidden divide-y divide-hairline">
+            <FadeContent delay={0.08} className="lg:col-span-8 border border-rose-clay/80 bg-pure overflow-hidden divide-y divide-hairline">
               {songs.map((s, idx) => (
                 <div
                   key={s.id}
@@ -462,7 +494,7 @@ export default function GuestMemoriesSection({
                   </button>
                 </div>
               ))}
-            </div>
+            </FadeContent>
           </div>
         </div>
       </section>
@@ -471,18 +503,16 @@ export default function GuestMemoriesSection({
       <section className="py-16 sm:py-22 paper-surface border-t border-hairline">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
-            <div className="lg:col-span-7">
+            <FadeContent className="lg:col-span-7">
               <p className="editorial-kicker text-champagne">Family &amp; Friends</p>
-              <MaskedHeading delay={0.06} className="mt-3">
-                <h2 className="editorial-title text-4xl sm:text-5xl text-charcoal">
-                  Wishes &amp; Blessings
-                </h2>
-              </MaskedHeading>
+              <h2 className="mt-3 editorial-title text-4xl sm:text-5xl text-charcoal">
+                Wishes &amp; Blessings
+              </h2>
 
               {wedding.settings.allowGuestbook && (
                 <form
                   onSubmit={submitWish}
-                  className="mt-8 space-y-4 lux-card-elevated p-7 sm:p-9"
+                  className="mt-8 space-y-4 border border-rose-clay/80 bg-pure p-7 sm:p-9"
                 >
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -544,7 +574,10 @@ export default function GuestMemoriesSection({
 
               <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
                 {guestbook.map((entry) => (
-                  <article key={entry.id} className="lux-card p-6 sm:p-7 h-full flex flex-col justify-between">
+                  <article
+                    key={entry.id}
+                    className="border border-rose-clay/75 bg-pure p-6 sm:p-7 h-full flex flex-col justify-between"
+                  >
                     <p className="font-serif italic text-xl leading-snug text-charcoal">
                       &ldquo;{entry.message}&rdquo;
                     </p>
@@ -557,20 +590,18 @@ export default function GuestMemoriesSection({
                   </article>
                 ))}
               </div>
-            </div>
+            </FadeContent>
 
-            <div className="lg:col-span-5">
+            <FadeContent delay={0.08} className="lg:col-span-5">
               <p className="editorial-kicker text-champagne">From Your Phone</p>
-              <MaskedHeading delay={0.06} className="mt-3">
-                <h2 className="editorial-title text-4xl sm:text-5xl text-charcoal">
-                  Share Your Photos
-                </h2>
-              </MaskedHeading>
+              <h2 className="mt-3 editorial-title text-4xl sm:text-5xl text-charcoal">
+                Share Your Photos
+              </h2>
 
               {wedding.settings.allowGuestUploads && (
                 <form
                   onSubmit={submitGuestPhoto}
-                  className="mt-8 space-y-4 lux-card-elevated p-7 sm:p-9"
+                  className="mt-8 space-y-4 border border-rose-clay/80 bg-pure p-7 sm:p-9"
                 >
                   <div>
                     <label className="block text-[10px] uppercase tracking-[0.2em] text-ink-muted mb-1.5">
@@ -670,7 +701,7 @@ export default function GuestMemoriesSection({
                   ))}
                 </div>
               )}
-            </div>
+            </FadeContent>
           </div>
         </div>
       </section>

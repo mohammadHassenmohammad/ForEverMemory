@@ -6,7 +6,8 @@ import type {
   WeddingStoryChapter,
   WeddingTimelineItem,
 } from "@/lib/types";
-import { EditorialReveal, GoldRuleDraw, MaskedHeading } from "@/components/wedding/RevealFrame";
+import { EditorialReveal, GoldRuleDraw, LineGlideReveal, MaskedHeading } from "@/components/wedding/RevealFrame";
+import { FadeContent, ParallaxImage } from "@/components/ui/EditorialMotion";
 
 const DRESS_SWATCHES = [
   { label: "Haldi · Yellow", hex: "#E4B23A" },
@@ -32,7 +33,7 @@ export default function StoryAndTimeline({
       {/* COUPLE STORY — Fast opacity + translate3d reveals (zero clip-path scroll stutter!) */}
       <section id="story" className="py-16 sm:py-22 scroll-mt-16">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-10 border-b border-charcoal/14">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-10 border-b border-rose-clay/75">
             <div>
               <EditorialReveal y={12}>
                 <p className="editorial-kicker text-champagne">
@@ -55,24 +56,21 @@ export default function StoryAndTimeline({
                   key={chapter.id}
                   className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center"
                 >
-                  <div
-                    className={`lg:col-span-7 overflow-hidden rounded-[6px] bg-pure p-3 sm:p-4 border border-hairline shadow-sm ${
+                  <FadeContent
+                    delay={0.05}
+                    className={`lg:col-span-7 overflow-hidden rounded-[2px] bg-pure p-3 sm:p-4 border border-rose-clay/75 shadow-sm ${
                       reversed ? "lg:order-2" : ""
                     }`}
                   >
-                    <div className="relative aspect-[3/2] overflow-hidden bg-beige">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={chapter.imageUrl}
-                        alt={chapter.imageAlt}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover object-center transition-transform duration-500 ease-out hover:scale-[1.03]"
-                      />
-                    </div>
-                  </div>
+                    <ParallaxImage
+                      src={chapter.imageUrl}
+                      alt={chapter.imageAlt}
+                      offset={26}
+                      className="aspect-[3/2] bg-linen"
+                    />
+                  </FadeContent>
 
-                  <div className={`lg:col-span-5 ${reversed ? "lg:order-1" : ""}`}>
+                  <FadeContent delay={0.14} className={`lg:col-span-5 ${reversed ? "lg:order-1" : ""}`}>
                     <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-champagne">
                       {chapter.eyebrow}
                     </p>
@@ -93,7 +91,7 @@ export default function StoryAndTimeline({
                     <p className="text-sm sm:text-base leading-relaxed text-ink-muted">
                       {chapter.body}
                     </p>
-                  </div>
+                  </FadeContent>
                 </article>
               );
             })}
@@ -104,7 +102,7 @@ export default function StoryAndTimeline({
       {/* CELEBRATION RECAP TIMELINE (Past-tense accurate!) */}
       <section
         id="timeline"
-        className="border-t border-charcoal/14 bg-beige py-16 sm:py-22 scroll-mt-16"
+        className="border-t border-rose-clay/70 bg-linen py-16 sm:py-22 scroll-mt-16"
       >
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-10 border-b border-charcoal/14">
@@ -134,10 +132,11 @@ export default function StoryAndTimeline({
             </div>
           </div>
 
-          <div className="mt-6 divide-y divide-charcoal/14">
+          <div className="mt-6 divide-y divide-rose-clay/65">
             {timeline.map((item, idx) => (
-              <div
+              <LineGlideReveal
                 key={item.id}
+                delay={Math.min(idx * 0.06, 0.36)}
                 className="grid grid-cols-1 md:grid-cols-12 gap-4 py-7 items-start transition-colors hover:bg-ivory/60 px-3 -mx-3"
               >
                 <div className="md:col-span-3">
@@ -172,7 +171,7 @@ export default function StoryAndTimeline({
                     </button>
                   )}
                 </div>
-              </div>
+              </LineGlideReveal>
             ))}
           </div>
         </div>

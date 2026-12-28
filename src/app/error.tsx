@@ -10,27 +10,22 @@ export default function GlobalError({
 }) {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-ivory px-6 text-center text-charcoal">
-      <p className="editorial-kicker text-champagne-dark">A Brief Intermission</p>
-      <h1 className="mt-3 font-serif text-5xl font-light">Something paused.</h1>
-      <p className="mt-3 max-w-md text-sm text-ink-muted">
-        We couldn&apos;t load this memory right now. Please try refreshing the page or returning home.
+      <p className="editorial-kicker text-champagne">A Brief Intermission</p>
+      <h1 className="mt-4 font-serif text-5xl sm:text-6xl font-light tracking-[-0.02em]">
+        Something paused.
+      </h1>
+      <div className="rose-divider my-6 w-20" />
+      <p className="max-w-md text-sm leading-relaxed text-ink-muted">
+        We couldn&apos;t load this memory right now. Please try refreshing or returning to the main showcase.
       </p>
-      <div className="mt-8 flex items-center gap-3">
-        <button
-          type="button"
-          onClick={reset}
-          className="cursor-pointer bg-charcoal px-6 py-3 text-xs uppercase tracking-[0.22em] text-ivory hover:bg-champagne-dark"
-        >
+      <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
+        <button type="button" onClick={reset} className="lux-btn-primary btn-sheen">
           Try Again
         </button>
-        <Link
-          href="/"
-          className="border border-charcoal/20 px-6 py-3 text-xs uppercase tracking-[0.22em] text-charcoal hover:border-champagne"
-        >
-          Home
+        <Link href="/" className="lux-btn-outline">
+          Return Home
         </Link>
       </div>
     </div>
   );
 }
-
